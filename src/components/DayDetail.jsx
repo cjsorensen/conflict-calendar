@@ -1,18 +1,37 @@
 "use client";
 
 import { X, Calendar as CalendarIcon, User, MessageCircle, Clock } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 export default function DayDetail({ date, events, conflicts, onClose }) {
   if (!date) return null;
 
-  const formatTime = (timeStr) => {
+  const formatConflictTime = (timeStr) => {
     if (!timeStr) return '';
     const [hours, minutes] = timeStr.split(':');
     const h = parseInt(hours, 10);
     const ampm = h >= 12 ? 'PM' : 'AM';
     const displayHours = h % 12 || 12;
     return `${displayHours}:${minutes} ${ampm}`;
+  };
+
+  const formatEventTime = (startStr, endStr) => {
+    if (!startStr) return '';
+    if (!startStr.includes('T')) return 'All Day';
+
+    try {
+      const startDate = parseISO(startStr);
+      const startFormatted = format(startDate, 'h:mm a');
+      
+      if (endStr && endStr.includes('T')) {
+        const endDate = parseISO(endStr);
+        const endFormatted = format(endDate, 'h:mm a');
+        return `${startFormatted} – ${endFormatted}`;
+      }
+      return startFormatted;
+    } catch {
+      return '';
+    }
   };
 
   return (
@@ -30,18 +49,53 @@ export default function DayDetail({ date, events, conflicts, onClose }) {
       <div style={{ flex: 1, overflowY: 'auto', paddingRight: '0.25rem' }}>
         <section style={{ marginBottom: '2rem' }}>
           <h4 style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>
-            Base Events ({events.length})
+            Scheduled Events ({events.length})
           </h4>
           {events.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No rehearsals or events scheduled.</p>
           ) : (
             <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {events.map((evt, i) => (
-                <li key={i} style={{ background: 'rgba(16, 185, 129, 0.1)', padding: '0.75rem', borderRadius: '0.5rem', marginBottom: '0.5rem', borderLeft: '4px solid var(--accent-color)' }}>
-                  <strong>{evt.title}</strong>
-                  {evt.description && <p style={{ fontSize: '0.875rem', marginTop: '0.25rem', color: 'var(--text-muted)' }}>{evt.description}</p>}
-                </li>
-              ))}
+              {events.map((evt, i) => {
+                const timeLabel = formatEventTime(evt.start, evt.end);
+                return (
+                  <li key={i} style={{ 
+                    background: 'rgba(16, 185, 129, 0.08)', 
+                    padding: '0.85rem', 
+                    borderRadius: '0.5rem', 
+                    marginBottom: '0.75rem', 
+                    borderLeft: '4px solid var(--accent-color)',
+                    border: '1px solid rgba(16, 185, 129, 0.15)',
+                    borderLeftWidth: '4px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                      <strong style={{ fontSize: '0.95rem' }}>{evt.title}</strong>
+                      {timeLabel && (
+                        <span style={{ 
+                          fontSize: '0.7rem', 
+                          background: 'rgba(16, 185, 129, 0.2)', 
+                          color: '#34d399', 
+                          padding: '2px 6px', 
+                          borderRadius: '4px', 
+                          fontWeight: 'bold',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px',
+                          flexShrink: 0
+                        }}>
+                          <Clock size={10} />
+                          {timeLabel}
+                        </span>
+                      )}
+                    </div>
+                    {evt.description && (
+                      <p style={{ fontSize: '0.85rem', marginTop: '0.35rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                        {evt.description}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
@@ -59,7 +113,7 @@ export default function DayDetail({ date, events, conflicts, onClose }) {
               {conflicts.map((conflict, i) => {
                 const timeStr = conflict.is_all_day === 1 
                   ? 'All Day' 
-                  : `${formatTime(conflict.start_time)} - ${formatTime(conflict.end_time)}`;
+                  : `${formatConflictTime(conflict.start_time)} - ${formatConflictTime(conflict.end_time)}`;
                 
                 return (
                   <li key={i} style={{ background: 'rgba(239, 68, 68, 0.08)', padding: '0.85rem', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: '4px solid var(--danger-color)', border: '1px solid rgba(239, 68, 68, 0.15)', borderLeftWidth: '4px' }}>

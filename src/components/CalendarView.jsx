@@ -6,13 +6,33 @@ import {
   endOfMonth, startOfWeek, endOfWeek, isSameMonth, 
   isSameDay, addDays, parseISO 
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, AlertCircle, Clock } from 'lucide-react';
 
 export default function CalendarView({ onDayClick, activeDate }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState([]);
   const [conflicts, setConflicts] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const formatEventTime = (startStr, endStr) => {
+    if (!startStr) return '';
+    // If it's a date-only string (YYYY-MM-DD), it's an all-day event
+    if (!startStr.includes('T')) return 'All Day';
+
+    try {
+      const startDate = parseISO(startStr);
+      const startFormatted = format(startDate, 'h:mmaaa');
+      
+      if (endStr && endStr.includes('T')) {
+        const endDate = parseISO(endStr);
+        const endFormatted = format(endDate, 'h:mmaaa');
+        return `${startFormatted} - ${endFormatted}`;
+      }
+      return startFormatted;
+    } catch {
+      return '';
+    }
+  };
 
   const fetchCalendarData = async () => {
     setLoading(true);
@@ -100,7 +120,7 @@ export default function CalendarView({ onDayClick, activeDate }) {
             key={day}
             onClick={() => onDayClick(cloneDay, dayEvents, dayConflicts)}
             style={{
-              minHeight: '100px',
+              minHeight: '110px',
               padding: '0.5rem',
               border: '1px solid var(--surface-border)',
               borderRadius: '0.5rem',
@@ -113,29 +133,51 @@ export default function CalendarView({ onDayClick, activeDate }) {
               position: 'relative'
             }}
           >
-            <span style={{ fontWeight: '500', alignSelf: 'flex-end' }}>{formattedDate}</span>
-            <div style={{ flex: 1, marginTop: '0.5rem', overflow: 'hidden' }}>
-              {dayEvents.map((evt, idx) => (
-                <div key={idx} style={{ 
-                  fontSize: '0.75rem', 
-                  background: 'rgba(16, 185, 129, 0.2)', 
-                  color: '#34d399',
-                  padding: '2px 4px', 
-                  borderRadius: '4px', 
-                  marginBottom: '2px',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}>
-                  {evt.title}
-                </div>
-              ))}
+            <span style={{ fontWeight: '500', alignSelf: 'flex-end', fontSize: '0.85rem' }}>{formattedDate}</span>
+            <div style={{ flex: 1, marginTop: '0.35rem', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              {dayEvents.map((evt, idx) => {
+                const timeLabel = formatEventTime(evt.start, evt.end);
+                return (
+                  <div key={idx} style={{ 
+                    fontSize: '0.72rem', 
+                    background: 'rgba(16, 185, 129, 0.18)', 
+                    color: '#34d399',
+                    padding: '3px 5px', 
+                    borderRadius: '4px', 
+                    lineHeight: 1.25,
+                    border: '1px solid rgba(16, 185, 129, 0.25)',
+                  }}>
+                    {timeLabel && (
+                      <div style={{ 
+                        fontSize: '0.65rem', 
+                        color: '#6ee7b7', 
+                        fontWeight: '600',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '2px',
+                        marginBottom: '1px'
+                      }}>
+                        <Clock size={9} />
+                        <span>{timeLabel}</span>
+                      </div>
+                    )}
+                    <div style={{ 
+                      fontWeight: '500',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
+                    }}>
+                      {evt.title}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             
             {dayConflicts.length > 0 && (
-              <div style={{ position: 'absolute', bottom: '0.5rem', left: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--secondary-color)', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                <AlertCircle size={14} />
-                {dayConflicts.length} Conflict{dayConflicts.length !== 1 ? 's' : ''}
+              <div style={{ marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--secondary-color)', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                <AlertCircle size={13} />
+                <span>{dayConflicts.length} Conflict{dayConflicts.length !== 1 ? 's' : ''}</span>
               </div>
             )}
           </div>

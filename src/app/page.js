@@ -15,7 +15,7 @@ export default function Home() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedDayEvents, setSelectedDayEvents] = useState([]);
   const [selectedDayConflicts, setSelectedDayConflicts] = useState([]);
-  const [refreshKey, setRefreshKey] = useState(0); 
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Administrative SMTP state
   const [sendingReport, setSendingReport] = useState(false);
@@ -93,11 +93,11 @@ export default function Home() {
             <Calendar size={28} color="white" />
           </div>
           <div>
-            <h1>Joint Calendar</h1>
+            <h1>EHS Chicago Conflicts Calendar</h1>
             <p style={{ color: 'var(--text-muted)', margin: 0 }}>Sync your conflicts for upcoming rehearsals</p>
           </div>
         </div>
-        
+
         {/* Navigation Auth Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           {loadingUser ? (
@@ -168,10 +168,10 @@ export default function Home() {
       <div style={{ display: 'grid', gridTemplateColumns: selectedDate ? '1fr 360px' : '1fr', gap: '2rem', flex: 1 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           <div>
-            <CalendarView 
+            <CalendarView
               key={refreshKey}
-              onDayClick={handleDayClick} 
-              activeDate={selectedDate} 
+              onDayClick={handleDayClick}
+              activeDate={selectedDate}
             />
           </div>
 
@@ -185,18 +185,18 @@ export default function Home() {
               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>
                 Select any rehearsal date on the calendar. You can instantly trigger an HTML conflict report emailed directly to all configured staff subscribers.
               </p>
-              
+
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginTop: '1.25rem', flexWrap: 'wrap' }}>
-                <button 
+                <button
                   className="btn btn-primary"
                   disabled={!selectedDate || sendingReport}
                   onClick={handleEmailReport}
                   style={{ background: 'linear-gradient(135deg, var(--secondary-color), #f43f5e)', padding: '0.65rem 1.25rem' }}
                 >
                   <Mail size={16} />
-                  {sendingReport 
-                    ? 'Sending email report...' 
-                    : selectedDate 
+                  {sendingReport
+                    ? 'Sending email report...'
+                    : selectedDate
                       ? `Email Conflict Report for ${format(selectedDate, 'MMM d, yyyy')}`
                       : 'Select a date on calendar to email report'}
                 </button>
@@ -205,11 +205,11 @@ export default function Home() {
                   <Users size={16} />
                   Manage Allowed Users
                 </Link>
-                
+
                 {reportStatus && (
-                  <span style={{ 
-                    fontSize: '0.85rem', 
-                    color: reportStatus.includes('successfully') ? 'var(--accent-color)' : 'var(--danger-color)', 
+                  <span style={{
+                    fontSize: '0.85rem',
+                    color: reportStatus.includes('successfully') ? 'var(--accent-color)' : 'var(--danger-color)',
                     fontWeight: 'bold',
                     padding: '0.4rem 0.8rem',
                     background: reportStatus.includes('successfully') ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
@@ -225,18 +225,18 @@ export default function Home() {
 
         {selectedDate && (
           <div>
-            <DayDetail 
-              date={selectedDate} 
-              events={selectedDayEvents} 
-              conflicts={selectedDayConflicts} 
-              onClose={() => setSelectedDate(null)} 
+            <DayDetail
+              date={selectedDate}
+              events={selectedDayEvents}
+              conflicts={selectedDayConflicts}
+              onClose={() => setSelectedDate(null)}
             />
           </div>
         )}
       </div>
 
-      <ConflictModal 
-        isOpen={isModalOpen} 
+      <ConflictModal
+        isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         prefilledDate={selectedDate}
         currentUser={currentUser}
