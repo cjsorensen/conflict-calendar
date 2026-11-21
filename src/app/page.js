@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Calendar, UserPlus, LogIn, LogOut, ShieldAlert, Mail } from "lucide-react";
+import { Calendar, UserPlus, LogIn, LogOut, ShieldAlert, Mail, Users } from "lucide-react";
 import { format } from 'date-fns';
 import CalendarView from '@/components/CalendarView';
 import ConflictModal from '@/components/ConflictModal';
 import DayDetail from '@/components/DayDetail';
+import Link from 'next/link';
 
 export default function Home() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -19,9 +20,19 @@ export default function Home() {
   // Administrative SMTP state
   const [sendingReport, setSendingReport] = useState(false);
   const [reportStatus, setReportStatus] = useState('');
+  const [authError, setAuthError] = useState(null);
 
   // Fetch active Google session on mount
   useEffect(() => {
+    // Check URL for auth errors
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get('error');
+    if (error === 'not_allowed') {
+      setAuthError('Your Google account is not on the approved list. Contact an administrator to request access.');
+      // Clean URL
+      window.history.replaceState({}, '', '/');
+    }
+
     fetch('/api/auth/me')
       .then(res => res.json())
       .then(data => {
@@ -127,6 +138,33 @@ export default function Home() {
         </div>
       </header>
 
+      {/* Auth error banner */}
+      {authError && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            padding: '1rem 1.25rem',
+            borderRadius: '0.75rem',
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid rgba(239, 68, 68, 0.3)',
+            animation: 'fadeIn 0.3s ease',
+          }}
+        >
+          <ShieldAlert size={20} color="var(--danger-color)" />
+          <span style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--danger-color)', flex: 1 }}>
+            {authError}
+          </span>
+          <button
+            onClick={() => setAuthError(null)}
+            style={{ color: 'var(--text-muted)', fontSize: '1.2rem', lineHeight: 1 }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: selectedDate ? '1fr 360px' : '1fr', gap: '2rem', flex: 1 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           <div>
@@ -162,6 +200,11 @@ export default function Home() {
                       ? `Email Conflict Report for ${format(selectedDate, 'MMM d, yyyy')}`
                       : 'Select a date on calendar to email report'}
                 </button>
+
+                <Link href="/admin" className="btn btn-outline" style={{ gap: '0.5rem', fontSize: '0.85rem' }}>
+                  <Users size={16} />
+                  Manage Allowed Users
+                </Link>
                 
                 {reportStatus && (
                   <span style={{ 

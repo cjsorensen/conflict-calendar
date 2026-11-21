@@ -40,3 +40,18 @@ export function isAdmin(email) {
   const adminEmails = adminEmailsStr.split(',').map(e => e.trim().toLowerCase());
   return adminEmails.includes(email.toLowerCase());
 }
+
+export async function isAllowedUser(email) {
+  if (!email) return false;
+  try {
+    const db = await getDb();
+    const row = await db.get(
+      'SELECT id FROM allowed_users WHERE email = ?',
+      [email.trim().toLowerCase()]
+    );
+    return !!row;
+  } catch (error) {
+    console.error('Error checking allowed user:', error);
+    return false;
+  }
+}

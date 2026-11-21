@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAllowedUser } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -19,6 +19,12 @@ export async function POST(request) {
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in with Google to enter conflicts' }, { status: 401 });
+    }
+
+    // Enforce allow-list
+    const allowed = await isAllowedUser(user.email);
+    if (!allowed) {
+      return NextResponse.json({ error: 'Your account is not authorized to submit conflicts. Contact an admin to request access.' }, { status: 403 });
     }
 
     const { date_str, start_time, end_time, is_all_day, reason } = await request.json();

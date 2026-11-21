@@ -45,6 +45,15 @@ async function ensureSchema(sql) {
           expires_at TIMESTAMP WITH TIME ZONE NOT NULL
         );
       `);
+
+      await sql.query(`
+        CREATE TABLE IF NOT EXISTS allowed_users (
+          id SERIAL PRIMARY KEY,
+          email TEXT NOT NULL UNIQUE,
+          added_by TEXT NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
     })().catch((err) => {
       schemaPromise = null;
       throw err;

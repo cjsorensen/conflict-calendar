@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb } from '@/lib/db';
+import { isAllowedUser } from '@/lib/auth';
 import crypto from 'crypto';
 
 export async function GET(request) {
@@ -61,6 +62,13 @@ export async function GET(request) {
     if (userInfo.error || !userInfo.email) {
       console.error('Failed to fetch user info:', userInfo);
       return NextResponse.redirect(new URL('/?error=profile_failed', request.url));
+    }
+
+    // Check if the user's email is on the allowed list
+    const allowed = await isAllowedUser(userInfo.email);
+    if (!allowed) {
+      console.warn('Login blocked — email not on allowed list:', userInfo.email);
+      return NextResponse.redirect(new URL('/?error=not_allowed', request.url));
     }
 
     // 3. Create a session in SQLite
