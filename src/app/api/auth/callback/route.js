@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb } from '@/lib/db';
-import { isAllowedUser } from '@/lib/auth';
+import { isAllowedUser, getRedirectUri } from '@/lib/auth';
 import crypto from 'crypto';
 
 export async function GET(request) {
@@ -20,7 +20,7 @@ export async function GET(request) {
 
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  const redirectUri = (process.env.REDIRECT_URI || 'http://localhost:3000/api/auth/callback')?.trim();
+  const redirectUri = getRedirectUri(request);
 
   if (!clientId || !clientSecret) {
     console.error('Google credentials are not set in environment variables');
