@@ -16,6 +16,7 @@ export default function Home() {
   const [selectedDayEvents, setSelectedDayEvents] = useState([]);
   const [selectedDayConflicts, setSelectedDayConflicts] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [conflictsVersion, setConflictsVersion] = useState(0);
 
   // Administrative SMTP state
   const [sendingReport, setSendingReport] = useState(false);
@@ -50,6 +51,13 @@ export default function Home() {
     setSelectedDayEvents(events);
     setSelectedDayConflicts(conflicts);
     setReportStatus(''); // Clear report status on date change
+  };
+
+  // After a delete, drop it from the open day panel and reload the calendar's
+  // conflicts without jumping back to the current month.
+  const handleConflictDeleted = (id) => {
+    setSelectedDayConflicts(prev => prev.filter(c => c.id !== id));
+    setConflictsVersion(prev => prev + 1);
   };
 
   const handleConflictSuccess = () => {
@@ -173,6 +181,7 @@ export default function Home() {
               onDayClick={handleDayClick}
               activeDate={selectedDate}
               showConflicts={!loadingUser && !!currentUser?.canViewConflicts}
+              conflictsVersion={conflictsVersion}
             />
           </div>
 
@@ -231,6 +240,8 @@ export default function Home() {
               events={selectedDayEvents}
               conflicts={selectedDayConflicts}
               showConflicts={!!currentUser?.canViewConflicts}
+              currentUser={currentUser}
+              onConflictDeleted={handleConflictDeleted}
               onClose={() => setSelectedDate(null)}
             />
           </div>

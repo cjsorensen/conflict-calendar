@@ -1,10 +1,44 @@
 "use client";
 
-import { X, Calendar as CalendarIcon, User, MessageCircle, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { X, Calendar as CalendarIcon, User, MessageCircle, Clock, Trash2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 
-export default function DayDetail({ date, events, conflicts, onClose, showConflicts = false }) {
+export default function DayDetail({ date, events, conflicts, onClose, showConflicts = false, currentUser = null, onConflictDeleted }) {
+  const [deletingId, setDeletingId] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+
   if (!date) return null;
+
+  // Students can delete their own conflicts; admins can delete anyone's.
+  const canDelete = (conflict) => {
+    if (!currentUser) return false;
+    if (currentUser.isAdmin) return true;
+    return (conflict.email || '').toLowerCase() === (currentUser.email || '').toLowerCase();
+  };
+
+  const handleDelete = async (conflict) => {
+    const isOwn = (conflict.email || '').toLowerCase() === (currentUser?.email || '').toLowerCase();
+    const who = isOwn ? 'your' : `${conflict.name}'s`;
+    if (!window.confirm(`Delete ${who} conflict on ${format(date, 'MMM d, yyyy')}?`)) return;
+
+    setDeletingId(conflict.id);
+    setDeleteError('');
+    try {
+      const res = await fetch(`/api/conflicts?id=${conflict.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(data.error || 'Could not delete the conflict.');
+      } else {
+        onConflictDeleted?.(conflict.id);
+      }
+    } catch (err) {
+      console.error('Failed to delete conflict:', err);
+      setDeleteError('Could not delete the conflict due to a network error.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const formatConflictTime = (timeStr) => {
     if (!timeStr) return '';
@@ -107,6 +141,10 @@ export default function DayDetail({ date, events, conflicts, onClose, showConfli
               {conflicts.length > 0 && <span style={{ background: 'var(--danger-color)', color: 'white', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem' }}>Attention Needed</span>}
             </h4>
             
+            {deleteError && (
+              <p style={{ color: 'var(--danger-color)', fontSize: '0.825rem', marginBottom: '0.75rem' }}>{deleteError}</p>
+            )}
+
             {conflicts.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No conflicts reported for this day.</p>
             ) : (
@@ -117,7 +155,7 @@ export default function DayDetail({ date, events, conflicts, onClose, showConfli
                     : `${formatConflictTime(conflict.start_time)} - ${formatConflictTime(conflict.end_time)}`;
                   
                   return (
-                    <li key={i} style={{ background: 'rgba(239, 68, 68, 0.08)', padding: '0.85rem', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: '4px solid var(--danger-color)', border: '1px solid rgba(239, 68, 68, 0.15)', borderLeftWidth: '4px' }}>
+                    <li key={conflict.id ?? i} style={{ background: 'rgba(239, 68, 68, 0.08)', padding: '0.85rem', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: '4px solid var(--danger-color)', border: '1px solid rgba(239, 68, 68, 0.15)', borderLeftWidth: '4px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.25rem', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'bold' }}>
                           <User size={16} color="var(--danger-color)" />
@@ -140,8 +178,19 @@ export default function DayDetail({ date, events, conflicts, onClose, showConfli
                         </span>
                       </div>
                       
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', paddingLeft: '1.35rem' }}>
-                        {conflict.email}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', paddingLeft: '1.35rem' }}>
+                        <span>{conflict.email}</span>
+                        {canDelete(conflict) && (
+                          <button
+                            onClick={() => handleDelete(conflict)}
+                            disabled={deletingId === conflict.id}
+                            title="Delete this conflict"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--danger-color)', background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer', flexShrink: 0 }}
+                          >
+                            <Trash2 size={12} />
+                            {deletingId === conflict.id ? 'Deleting...' : 'Delete'}
+                          </button>
+                        )}
                       </div>
 
                       {conflict.reason && (

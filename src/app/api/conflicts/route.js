@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { getSessionUser, isAllowedUser, canViewConflicts } from '@/lib/auth';
+import { getSessionUser, isAllowedUser, canViewConflicts, isAdmin } from '@/lib/auth';
 
 export async function GET(request) {
   try {
@@ -97,5 +97,38 @@ export async function POST(request) {
   } catch (error) {
     console.error('Failed to add conflict:', error);
     return NextResponse.json({ error: 'Failed to add conflict' }, { status: 500 });
+  }
+}
+
+// Remove a conflict. Students can remove their own; admins can remove anyone's.
+// Conflicts only live in this database, so nothing changes in Google Calendar.
+export async function DELETE(request) {
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'You must be signed in to delete conflicts' }, { status: 401 });
+    }
+
+    const id = Number(new URL(request.url).searchParams.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json({ error: 'A valid conflict id is required' }, { status: 400 });
+    }
+
+    const db = await getDb();
+    const conflict = await db.get('SELECT id, email FROM conflicts WHERE id = ?', [id]);
+    if (!conflict) {
+      return NextResponse.json({ error: 'Conflict not found' }, { status: 404 });
+    }
+
+    const isOwner = (conflict.email || '').toLowerCase() === user.email.toLowerCase();
+    if (!isOwner && !isAdmin(user.email)) {
+      return NextResponse.json({ error: 'You can only delete your own conflicts' }, { status: 403 });
+    }
+
+    await db.run('DELETE FROM conflicts WHERE id = ?', [id]);
+    return NextResponse.json({ deleted: id });
+  } catch (error) {
+    console.error('Failed to delete conflict:', error);
+    return NextResponse.json({ error: 'Failed to delete conflict' }, { status: 500 });
   }
 }
