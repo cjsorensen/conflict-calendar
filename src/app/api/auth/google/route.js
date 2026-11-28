@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
+import { getRedirectUri } from '@/lib/auth';
 
 export async function GET(request) {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const redirectUri = (process.env.REDIRECT_URI || 'http://localhost:3000/api/auth/callback')?.trim();
+  const redirectUri = getRedirectUri(request);
 
   if (!clientId) {
     return NextResponse.json(

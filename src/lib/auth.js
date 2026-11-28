@@ -63,3 +63,15 @@ export async function canViewConflicts(email) {
   if (isAdmin(email)) return true;
   return isAllowedUser(email);
 }
+
+// Where Google sends people back after sign-in. Uses REDIRECT_URI when set,
+// otherwise the address the site is being visited on, so production never
+// falls back to localhost. Must match a URI registered in Google Cloud.
+export function getRedirectUri(request) {
+  const configured = process.env.REDIRECT_URI?.trim();
+  if (configured) return configured;
+  const url = new URL(request.url);
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || url.host;
+  const proto = request.headers.get('x-forwarded-proto') || url.protocol.replace(':', '');
+  return `${proto}://${host}/api/auth/callback`;
+}
