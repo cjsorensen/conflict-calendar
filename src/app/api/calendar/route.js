@@ -16,14 +16,22 @@ export async function GET(request) {
 
     const calendar = google.calendar({ version: 'v3', auth: apiKey });
 
-    // Fetch events from today onwards
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Fetch events for the requested range (the month being viewed).
+    // Without a range, fall back to today onwards.
+    const timeMinParam = searchParams.get('timeMin');
+    const timeMaxParam = searchParams.get('timeMax');
+    let timeMin = timeMinParam ? new Date(timeMinParam) : new Date();
+    if (!timeMinParam) timeMin.setHours(0, 0, 0, 0);
+    const timeMax = timeMaxParam ? new Date(timeMaxParam) : null;
+    if (isNaN(timeMin) || (timeMax && isNaN(timeMax))) {
+      return NextResponse.json({ error: 'Invalid timeMin or timeMax', events: [] }, { status: 400 });
+    }
 
     const response = await calendar.events.list({
       calendarId: calendarId,
-      timeMin: today.toISOString(),
-      maxResults: 50,
+      timeMin: timeMin.toISOString(),
+      ...(timeMax ? { timeMax: timeMax.toISOString() } : {}),
+      maxResults: 250,
       singleEvents: true,
       orderBy: 'startTime',
     });
