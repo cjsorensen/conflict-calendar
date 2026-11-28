@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { getSessionUser, isAllowedUser } from '@/lib/auth';
+import { getSessionUser, isAllowedUser, canViewConflicts } from '@/lib/auth';
 
 export async function GET(request) {
   try {
+    // Conflicts contain student names, emails and reasons, so only
+    // signed-in, approved users can read them.
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'You must be signed in to view conflicts' }, { status: 401 });
+    }
+    if (!(await canViewConflicts(user.email))) {
+      return NextResponse.json({ error: 'Your account is not authorized to view conflicts' }, { status: 403 });
+    }
+
     const db = await getDb();
     const conflicts = await db.all('SELECT * FROM conflicts ORDER BY date_str ASC, start_time ASC');
     return NextResponse.json(conflicts);

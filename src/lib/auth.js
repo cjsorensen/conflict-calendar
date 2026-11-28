@@ -55,3 +55,11 @@ export async function isAllowedUser(email) {
     return false;
   }
 }
+
+// Who may see other people's conflicts (names, emails, reasons):
+// signed-in users who are on the allowed list, or admins.
+export async function canViewConflicts(email) {
+  if (!email) return false;
+  if (isAdmin(email)) return true;
+  return isAllowedUser(email);
+}

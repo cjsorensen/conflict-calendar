@@ -8,7 +8,7 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, AlertCircle, Clock } from 'lucide-react';
 
-export default function CalendarView({ onDayClick, activeDate }) {
+export default function CalendarView({ onDayClick, activeDate, showConflicts = false }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState([]);
   const [conflicts, setConflicts] = useState([]);
@@ -37,15 +37,16 @@ export default function CalendarView({ onDayClick, activeDate }) {
   const fetchCalendarData = async () => {
     setLoading(true);
     try {
+      // Only ask for conflicts when the viewer is allowed to see them.
       const [eventsRes, conflictsRes] = await Promise.all([
         fetch('/api/calendar'),
-        fetch('/api/conflicts')
+        showConflicts ? fetch('/api/conflicts') : Promise.resolve(null)
       ]);
       const eventsData = await eventsRes.json();
-      const conflictsData = await conflictsRes.json();
-      
+      const conflictsData = conflictsRes && conflictsRes.ok ? await conflictsRes.json() : [];
+
       setEvents(eventsData.events || eventsData || []);
-      setConflicts(conflictsData || []);
+      setConflicts(Array.isArray(conflictsData) ? conflictsData : []);
     } catch (e) {
       console.error('Error fetching data:', e);
     }
@@ -54,7 +55,7 @@ export default function CalendarView({ onDayClick, activeDate }) {
 
   useEffect(() => {
     fetchCalendarData();
-  }, [currentDate]);
+  }, [currentDate, showConflicts]);
 
   const nextMonth = () => setCurrentDate(addMonths(currentDate, 1));
   const prevMonth = () => setCurrentDate(subMonths(currentDate, 1));

@@ -172,6 +172,7 @@ export default function Home() {
               key={refreshKey}
               onDayClick={handleDayClick}
               activeDate={selectedDate}
+              showConflicts={!loadingUser && !!currentUser?.canViewConflicts}
             />
           </div>
 
@@ -229,6 +230,7 @@ export default function Home() {
               date={selectedDate}
               events={selectedDayEvents}
               conflicts={selectedDayConflicts}
+              showConflicts={!!currentUser?.canViewConflicts}
               onClose={() => setSelectedDate(null)}
             />
           </div>
