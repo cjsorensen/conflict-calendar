@@ -37,9 +37,16 @@ export default function CalendarView({ onDayClick, activeDate, showConflicts = f
   const fetchCalendarData = async () => {
     setLoading(true);
     try {
+      // Load events for every day shown in the month grid, past or future.
+      const rangeStart = startOfWeek(startOfMonth(currentDate));
+      const rangeEnd = endOfWeek(endOfMonth(currentDate));
+      const calendarParams = new URLSearchParams({
+        timeMin: rangeStart.toISOString(),
+        timeMax: rangeEnd.toISOString(),
+      });
       // Only ask for conflicts when the viewer is allowed to see them.
       const [eventsRes, conflictsRes] = await Promise.all([
-        fetch('/api/calendar'),
+        fetch(`/api/calendar?${calendarParams}`),
         showConflicts ? fetch('/api/conflicts') : Promise.resolve(null)
       ]);
       const eventsData = await eventsRes.json();
