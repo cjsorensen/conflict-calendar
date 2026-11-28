@@ -3,7 +3,7 @@
 import { X, Calendar as CalendarIcon, User, MessageCircle, Clock } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 
-export default function DayDetail({ date, events, conflicts, onClose }) {
+export default function DayDetail({ date, events, conflicts, onClose, showConflicts = false }) {
   if (!date) return null;
 
   const formatConflictTime = (timeStr) => {
@@ -100,70 +100,79 @@ export default function DayDetail({ date, events, conflicts, onClose }) {
           )}
         </section>
 
-        <section>
-          <h4 style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            Conflicts ({conflicts.length})
-            {conflicts.length > 0 && <span style={{ background: 'var(--danger-color)', color: 'white', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem' }}>Attention Needed</span>}
-          </h4>
-          
-          {conflicts.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No conflicts reported for this day.</p>
-          ) : (
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {conflicts.map((conflict, i) => {
-                const timeStr = conflict.is_all_day === 1 
-                  ? 'All Day' 
-                  : `${formatConflictTime(conflict.start_time)} - ${formatConflictTime(conflict.end_time)}`;
-                
-                return (
-                  <li key={i} style={{ background: 'rgba(239, 68, 68, 0.08)', padding: '0.85rem', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: '4px solid var(--danger-color)', border: '1px solid rgba(239, 68, 68, 0.15)', borderLeftWidth: '4px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.25rem', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'bold' }}>
-                        <User size={16} color="var(--danger-color)" />
-                        <span style={{ fontSize: '0.95rem' }}>{conflict.name}</span>
+        {showConflicts ? (
+          <section>
+            <h4 style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              Conflicts ({conflicts.length})
+              {conflicts.length > 0 && <span style={{ background: 'var(--danger-color)', color: 'white', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem' }}>Attention Needed</span>}
+            </h4>
+            
+            {conflicts.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No conflicts reported for this day.</p>
+            ) : (
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {conflicts.map((conflict, i) => {
+                  const timeStr = conflict.is_all_day === 1 
+                    ? 'All Day' 
+                    : `${formatConflictTime(conflict.start_time)} - ${formatConflictTime(conflict.end_time)}`;
+                  
+                  return (
+                    <li key={i} style={{ background: 'rgba(239, 68, 68, 0.08)', padding: '0.85rem', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: '4px solid var(--danger-color)', border: '1px solid rgba(239, 68, 68, 0.15)', borderLeftWidth: '4px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.25rem', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'bold' }}>
+                          <User size={16} color="var(--danger-color)" />
+                          <span style={{ fontSize: '0.95rem' }}>{conflict.name}</span>
+                        </div>
+                        <span style={{ 
+                          fontSize: '0.7rem', 
+                          background: conflict.is_all_day === 1 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(109, 40, 217, 0.2)', 
+                          color: conflict.is_all_day === 1 ? '#ef4444' : '#a78bfa', 
+                          padding: '2px 6px', 
+                          borderRadius: '4px', 
+                          fontWeight: 'bold',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '2px'
+                        }}>
+                          <Clock size={10} />
+                          {timeStr}
+                        </span>
                       </div>
-                      <span style={{ 
-                        fontSize: '0.7rem', 
-                        background: conflict.is_all_day === 1 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(109, 40, 217, 0.2)', 
-                        color: conflict.is_all_day === 1 ? '#ef4444' : '#a78bfa', 
-                        padding: '2px 6px', 
-                        borderRadius: '4px', 
-                        fontWeight: 'bold',
-                        whiteSpace: 'nowrap',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '2px'
-                      }}>
-                        <Clock size={10} />
-                        {timeStr}
-                      </span>
-                    </div>
-                    
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', paddingLeft: '1.35rem' }}>
-                      {conflict.email}
-                    </div>
+                      
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', paddingLeft: '1.35rem' }}>
+                        {conflict.email}
+                      </div>
 
-                    {conflict.reason && (
-                      <div style={{ 
-                        display: 'flex', 
-                        alignItems: 'flex-start', 
-                        gap: '0.5rem', 
-                        fontSize: '0.825rem', 
-                        color: 'var(--text-main)',
-                        paddingTop: '0.5rem',
-                        marginTop: '0.5rem',
-                        borderTop: '1px dashed rgba(239, 68, 68, 0.15)'
-                      }}>
-                        <MessageCircle size={14} style={{ marginTop: '2px', color: 'var(--text-muted)', flexShrink: 0 }} />
-                        <span>{conflict.reason}</span>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                      {conflict.reason && (
+                        <div style={{ 
+                          display: 'flex', 
+                          alignItems: 'flex-start', 
+                          gap: '0.5rem', 
+                          fontSize: '0.825rem', 
+                          color: 'var(--text-main)',
+                          paddingTop: '0.5rem',
+                          marginTop: '0.5rem',
+                          borderTop: '1px dashed rgba(239, 68, 68, 0.15)'
+                        }}>
+                          <MessageCircle size={14} style={{ marginTop: '2px', color: 'var(--text-muted)', flexShrink: 0 }} />
+                          <span>{conflict.reason}</span>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <section>
+            <h4 style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>
+              Conflicts
+            </h4>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Sign in with an approved Google account to see conflicts.</p>
+          </section>
+        )}
       </div>
     </div>
   );

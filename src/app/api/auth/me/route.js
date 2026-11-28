@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser, isAdmin } from '@/lib/auth';
+import { getSessionUser, isAdmin, canViewConflicts } from '@/lib/auth';
 
 export async function GET() {
   const user = await getSessionUser();
@@ -11,6 +11,7 @@ export async function GET() {
     user: {
       ...user,
       isAdmin: isAdmin(user.email),
+      canViewConflicts: await canViewConflicts(user.email),
     },
   });
 }
