@@ -45,47 +45,24 @@ export async function POST(request) {
 
     const db = await getDb();
     
-    // Check if a conflict already exists for this user on this day to prevent duplicates
-    const existing = await db.get(
-      'SELECT id FROM conflicts WHERE email = ? AND date_str = ?',
-      [user.email, date_str]
+    // Students can have more than one conflict on the same day (for example a
+    // morning appointment and an evening class), so every submission is a new row.
+    const result = await db.run(
+      `INSERT INTO conflicts (email, name, date_str, start_time, end_time, is_all_day, reason) 
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        user.email,
+        user.name,
+        date_str,
+        is_all_day === 1 ? null : start_time,
+        is_all_day === 1 ? null : end_time,
+        is_all_day,
+        reason || ''
+      ]
     );
 
-    let result;
-    if (existing) {
-      // Update existing conflict
-      result = await db.run(
-        `UPDATE conflicts 
-         SET name = ?, start_time = ?, end_time = ?, is_all_day = ?, reason = ?
-         WHERE id = ?`,
-        [
-          user.name, 
-          is_all_day === 1 ? null : start_time, 
-          is_all_day === 1 ? null : end_time, 
-          is_all_day, 
-          reason || '',
-          existing.id
-        ]
-      );
-    } else {
-      // Insert new conflict
-      result = await db.run(
-        `INSERT INTO conflicts (email, name, date_str, start_time, end_time, is_all_day, reason) 
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          user.email,
-          user.name,
-          date_str,
-          is_all_day === 1 ? null : start_time,
-          is_all_day === 1 ? null : end_time,
-          is_all_day,
-          reason || ''
-        ]
-      );
-    }
-
     return NextResponse.json({ 
-      id: existing ? existing.id : result.lastID, 
+      id: result.lastID, 
       email: user.email,
       name: user.name, 
       date_str, 

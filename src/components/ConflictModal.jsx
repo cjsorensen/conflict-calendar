@@ -47,8 +47,9 @@ export default function ConflictModal({ isOpen, onClose, prefilledDate, currentU
         throw new Error(errData.error || 'Failed to submit conflict');
       }
 
+      const created = await res.json().catch(() => null);
       setReason('');
-      onSuccess();
+      onSuccess(created);
       onClose();
     } catch (err) {
       setError(err.message);

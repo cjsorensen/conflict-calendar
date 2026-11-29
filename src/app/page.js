@@ -60,8 +60,14 @@ export default function Home() {
     setConflictsVersion(prev => prev + 1);
   };
 
-  const handleConflictSuccess = () => {
+  // After adding a conflict, reload the calendar and, if the day panel is open
+  // on that date, show the new conflict there right away.
+  const handleConflictSuccess = (created) => {
     setRefreshKey(prev => prev + 1);
+    setConflictsVersion(prev => prev + 1);
+    if (created && selectedDate && created.date_str === format(selectedDate, 'yyyy-MM-dd')) {
+      setSelectedDayConflicts(prev => [...prev, created]);
+    }
   };
 
   // Triggers immediate administrative email report
