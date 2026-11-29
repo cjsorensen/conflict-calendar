@@ -20,7 +20,10 @@ export default function DayDetail({ date, events, conflicts, onClose, showConfli
   const handleDelete = async (conflict) => {
     const isOwn = (conflict.email || '').toLowerCase() === (currentUser?.email || '').toLowerCase();
     const who = isOwn ? 'your' : `${conflict.name}'s`;
-    if (!window.confirm(`Delete ${who} conflict on ${format(date, 'MMM d, yyyy')}?`)) return;
+    const when = conflict.is_all_day === 1
+      ? 'all day'
+      : `${formatConflictTime(conflict.start_time)} - ${formatConflictTime(conflict.end_time)}`;
+    if (!window.confirm(`Delete ${who} conflict on ${format(date, 'MMM d, yyyy')} (${when})?`)) return;
 
     setDeletingId(conflict.id);
     setDeleteError('');
