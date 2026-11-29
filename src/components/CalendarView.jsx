@@ -8,7 +8,7 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, AlertCircle, Clock } from 'lucide-react';
 
-export default function CalendarView({ onDayClick, activeDate, showConflicts = false }) {
+export default function CalendarView({ onDayClick, activeDate, showConflicts = false, conflictsVersion = 0 }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState([]);
   const [conflicts, setConflicts] = useState([]);
@@ -62,7 +62,7 @@ export default function CalendarView({ onDayClick, activeDate, showConflicts = f
 
   useEffect(() => {
     fetchCalendarData();
-  }, [currentDate, showConflicts]);
+  }, [currentDate, showConflicts, conflictsVersion]);
 
   const nextMonth = () => setCurrentDate(addMonths(currentDate, 1));
   const prevMonth = () => setCurrentDate(subMonths(currentDate, 1));
