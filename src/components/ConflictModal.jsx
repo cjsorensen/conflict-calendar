@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { format } from 'date-fns';
 import { X, LogIn } from 'lucide-react';
 
@@ -13,12 +13,15 @@ export default function ConflictModal({ isOpen, onClose, prefilledDate, currentU
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Prefill date when date prop changes
-  useEffect(() => {
+  // Prefill date when date prop changes (adjusting state during render,
+  // as React recommends, instead of in an effect).
+  const [prevPrefilledDate, setPrevPrefilledDate] = useState(prefilledDate);
+  if (prefilledDate !== prevPrefilledDate) {
+    setPrevPrefilledDate(prefilledDate);
     if (prefilledDate) {
       setDate(format(prefilledDate, 'yyyy-MM-dd'));
     }
-  }, [prefilledDate]);
+  }
 
   if (!isOpen) return null;
 

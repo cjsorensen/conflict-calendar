@@ -24,9 +24,12 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (currentUser?.isAdmin) {
-      fetchAllowedUsers();
-    }
+    if (!currentUser?.isAdmin) return;
+    fetch('/api/admin/allowed-users')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => { if (data) setAllowedUsers(data); })
+      .catch(err => console.error('Failed to load allowed users:', err))
+      .finally(() => setLoadingUsers(false));
   }, [currentUser]);
 
   const fetchAllowedUsers = async () => {

@@ -29,6 +29,8 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const error = params.get('error');
     if (error === 'not_allowed') {
+      // The URL is only readable in the browser, so this has to run after mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAuthError('Your Google account is not on the approved list. Contact an administrator to request access.');
       // Clean URL
       window.history.replaceState({}, '', '/');
