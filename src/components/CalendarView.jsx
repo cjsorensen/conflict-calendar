@@ -6,7 +6,7 @@ import {
   endOfMonth, startOfWeek, endOfWeek, isSameMonth, 
   isSameDay, addDays, parseISO 
 } from 'date-fns';
-import { ChevronLeft, ChevronRight, AlertCircle, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, AlertCircle, Clock, Loader2 } from 'lucide-react';
 
 export default function CalendarView({ onDayClick, activeDate, showConflicts = false, conflictsVersion = 0 }) {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -119,12 +119,13 @@ export default function CalendarView({ onDayClick, activeDate, showConflicts = f
         const dateStr = format(day, 'yyyy-MM-dd');
         
         // Find events and conflicts for this day
-        const dayEvents = events.filter(e => {
+        // While a new month loads, don't show the previous month's items.
+        const dayEvents = loading ? [] : events.filter(e => {
           if (!e.start) return false;
           return e.start.startsWith(dateStr);
         });
         
-        const dayConflicts = conflicts.filter(c => c.date_str === dateStr);
+        const dayConflicts = loading ? [] : conflicts.filter(c => c.date_str === dateStr);
 
         const isSelected = activeDate && isSameDay(day, activeDate);
         const isCurrentMonth = isSameMonth(day, monthStart);
@@ -210,13 +211,37 @@ export default function CalendarView({ onDayClick, activeDate, showConflicts = f
     return <div>{rows}</div>;
   };
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '3rem' }}>Loading calendar...</div>;
-
   return (
     <div className="glass-panel" style={{ width: '100%' }}>
       {renderHeader()}
-      {renderDays()}
-      {renderCells()}
+      <div style={{ position: 'relative' }} aria-busy={loading}>
+        <div style={{
+          opacity: loading ? 0.35 : 1,
+          pointerEvents: loading ? 'none' : 'auto',
+          transition: 'opacity 0.2s ease'
+        }}>
+          {renderDays()}
+          {renderCells()}
+        </div>
+        {loading && (
+          <div
+            role="status"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              pointerEvents: 'none'
+            }}
+          >
+            <div className="calendar-loader">
+              <Loader2 size={20} className="spin" />
+              <span>Loading {format(currentDate, 'MMMM')}...</span>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
