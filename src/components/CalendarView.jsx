@@ -12,7 +12,6 @@ export default function CalendarView({ onDayClick, activeDate, showConflicts = f
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState([]);
   const [conflicts, setConflicts] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   const formatEventTime = (startStr, endStr) => {
     if (!startStr) return '';
@@ -34,35 +33,43 @@ export default function CalendarView({ onDayClick, activeDate, showConflicts = f
     }
   };
 
-  const fetchCalendarData = async () => {
-    setLoading(true);
-    try {
-      // Load events for every day shown in the month grid, past or future.
-      const rangeStart = startOfWeek(startOfMonth(currentDate));
-      const rangeEnd = endOfWeek(endOfMonth(currentDate));
-      const calendarParams = new URLSearchParams({
-        timeMin: rangeStart.toISOString(),
-        timeMax: rangeEnd.toISOString(),
-      });
-      // Only ask for conflicts when the viewer is allowed to see them.
-      const [eventsRes, conflictsRes] = await Promise.all([
-        fetch(`/api/calendar?${calendarParams}`),
-        showConflicts ? fetch('/api/conflicts') : Promise.resolve(null)
-      ]);
-      const eventsData = await eventsRes.json();
-      const conflictsData = conflictsRes && conflictsRes.ok ? await conflictsRes.json() : [];
-
-      setEvents(eventsData.events || eventsData || []);
-      setConflicts(Array.isArray(conflictsData) ? conflictsData : []);
-    } catch (e) {
-      console.error('Error fetching data:', e);
-    }
-    setLoading(false);
-  };
+  // Which month/settings the loaded data belongs to. While it doesn't match the
+  // current view, we're still loading.
+  const viewKey = `${currentDate.getTime()}|${showConflicts}|${conflictsVersion}`;
+  const [loadedKey, setLoadedKey] = useState(null);
+  const loading = loadedKey !== viewKey;
 
   useEffect(() => {
+    let ignore = false;
+    const fetchCalendarData = async () => {
+      try {
+        // Load events for every day shown in the month grid, past or future.
+        const rangeStart = startOfWeek(startOfMonth(currentDate));
+        const rangeEnd = endOfWeek(endOfMonth(currentDate));
+        const calendarParams = new URLSearchParams({
+          timeMin: rangeStart.toISOString(),
+          timeMax: rangeEnd.toISOString(),
+        });
+        // Only ask for conflicts when the viewer is allowed to see them.
+        const [eventsRes, conflictsRes] = await Promise.all([
+          fetch(`/api/calendar?${calendarParams}`),
+          showConflicts ? fetch('/api/conflicts') : Promise.resolve(null)
+        ]);
+        const eventsData = await eventsRes.json();
+        const conflictsData = conflictsRes && conflictsRes.ok ? await conflictsRes.json() : [];
+
+        if (ignore) return;
+        setEvents(eventsData.events || eventsData || []);
+        setConflicts(Array.isArray(conflictsData) ? conflictsData : []);
+      } catch (e) {
+        console.error('Error fetching data:', e);
+      }
+      if (!ignore) setLoadedKey(viewKey);
+    };
     fetchCalendarData();
-  }, [currentDate, showConflicts, conflictsVersion]);
+    // Ignore a slow response if the person has already moved to another month.
+    return () => { ignore = true; };
+  }, [currentDate, showConflicts, conflictsVersion, viewKey]);
 
   const nextMonth = () => setCurrentDate(addMonths(currentDate, 1));
   const prevMonth = () => setCurrentDate(subMonths(currentDate, 1));
